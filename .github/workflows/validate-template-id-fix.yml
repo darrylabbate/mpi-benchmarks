@@ -40,10 +40,14 @@ jobs:
         run: |
           set -x
           gcc --version | head -1
-          # Negated: the build is EXPECTED to fail. Succeeding here means the
-          # control did not reproduce the bug, which invalidates the test.
+          # Reproduce the OLD harness state: -Wno-error=template-id-cdtor demotes
+          # the C++20 constructor diagnostic to a warning so compilation proceeds,
+          # exactly as the nightly did. The build is then EXPECTED to fail at the
+          # LINK with "undefined reference to ...pnames[abi:cxx11]" for IMB-RMA.
+          # Succeeding here means the bug did not reproduce, invalidating the test.
           if CC=mpicc CXX=mpicxx CPPFLAGS=-DCHECK CFLAGS="-Wno-error=unused-variable" \
-               CXXFLAGS="-Wno-error=unused-variable" make -j "$(nproc)" IMB-RMA; then
+               CXXFLAGS="-Wno-error=template-id-cdtor -Wno-error=unused-variable" \
+               make -j "$(nproc)" IMB-RMA; then
             echo "::error::CONTROL UNEXPECTEDLY LINKED - bug did not reproduce"
             exit 1
           else
