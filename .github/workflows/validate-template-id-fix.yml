@@ -1,0 +1,86 @@
+name: Validate IMB C++20 template-id fix
+
+# Throwaway validation workflow (not for merge). Builds IMB v2021.10 on
+# aarch64 / GCC 15 (C++20 default) two ways, differing ONLY by the
+# template-id-cdtor patch, to prove:
+#   control   (no patch)  -> IMB-RMA fails to link: undefined reference to
+#                            BenchmarkSuitesCollection::pnames[abi:cxx11]
+#   treatment (patched)   -> IMB-RMA links cleanly
+# Mirrors the SubspaceNightlyTests build: CC=mpicc CXX=mpicxx CPPFLAGS=-DCHECK
+# with -Wno-error=unused-variable, plus the 3 other harness patches.
+
+on:
+  push:
+    branches:
+      - ci-validate-template-id-fix
+
+permissions: {}
+
+jobs:
+  control-no-template-id-patch:
+    name: control (no template-id patch, expected to FAIL at link)
+    runs-on: ubuntu-24.04-arm
+    container: gcc:15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v4.3.1
+      - name: Install OpenMPI
+        run: |
+          apt-get update
+          apt-get install -y libopenmpi-dev openmpi-bin make
+      - name: Apply harness patches EXCEPT the template-id fix
+        run: |
+          set -x
+          patch -p1 < imb_restore_barrier.patch
+          patch -p1 < imb_remove_unused_rank.patch
+          patch -p1 < imb_mpi4_info_get_string.patch
+      - name: Build IMB-RMA (expect link failure)
+        run: |
+          set -x
+          gcc --version | head -1
+          # Negated: the build is EXPECTED to fail. Succeeding here means the
+          # control did not reproduce the bug, which invalidates the test.
+          if CC=mpicc CXX=mpicxx CPPFLAGS=-DCHECK CFLAGS="-Wno-error=unused-variable" \
+               CXXFLAGS="-Wno-error=unused-variable" make -j "$(nproc)" IMB-RMA; then
+            echo "::error::CONTROL UNEXPECTEDLY LINKED - bug did not reproduce"
+            exit 1
+          else
+            echo "CONTROL failed to build as expected (bug reproduced)"
+          fi
+
+  treatment-with-template-id-patch:
+    name: treatment (template-id patch, expected to PASS)
+    runs-on: ubuntu-24.04-arm
+    container: gcc:15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98 # v4.3.1
+      - name: Install OpenMPI
+        run: |
+          apt-get update
+          apt-get install -y libopenmpi-dev openmpi-bin make
+      - name: Apply all harness patches (including the template-id fix)
+        run: |
+          set -x
+          patch -p1 < imb_restore_barrier.patch
+          patch -p1 < imb_remove_unused_rank.patch
+          patch -p1 < imb_mpi4_info_get_string.patch
+          patch -p1 < imb_template_id_cdtor.patch
+      - name: Build IMB-RMA (expect success)
+        run: |
+          set -x
+          gcc --version | head -1
+          CC=mpicc CXX=mpicxx CPPFLAGS=-DCHECK CFLAGS="-Wno-error=unused-variable" \
+            CXXFLAGS="-Wno-error=unused-variable" make -j "$(nproc)" IMB-RMA
+          test -x ./IMB-RMA && echo "IMB-RMA linked successfully"
+      - name: Build all IMB targets (full make, matches harness)
+        run: |
+          set -x
+          make clean || true
+          CC=mpicc CXX=mpicxx CPPFLAGS=-DCHECK CFLAGS="-Wno-error=unused-variable" \
+            CXXFLAGS="-Wno-error=unused-variable" make -j "$(nproc)"
+          ls -1 IMB-* && echo "all IMB targets built"

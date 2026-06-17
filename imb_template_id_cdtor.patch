@@ -1,0 +1,35 @@
+diff --git a/src_cpp/HALO/halo_benchmark.h b/src_cpp/HALO/halo_benchmark.h
+index 5c5838c9..8f4c6e34 100644
+--- a/src_cpp/HALO/halo_benchmark.h
++++ b/src_cpp/HALO/halo_benchmark.h
+@@ -295,7 +295,7 @@ class HaloBenchmark : public Benchmark {
+         if (rank >= required_nranks)
+             return;
+     }
+-    DEFINE_INHERITED(HaloBenchmark<bs>, bs);
++    DEFINE_INHERITED(HaloBenchmark, bs);
+ };
+
+ }
+diff --git a/src_cpp/MT/MT_benchmark.h b/src_cpp/MT/MT_benchmark.h
+index 9650b221..20a665ff 100644
+--- a/src_cpp/MT/MT_benchmark.h
++++ b/src_cpp/MT/MT_benchmark.h
+@@ -487,5 +487,5 @@ template <class bs, mt_benchmark_func_t fn_ptr>
+ class BenchmarkMT : public BenchmarkMTBase<bs, fn_ptr> {
+     public:
+     virtual void init_flags();
+-    DEFINE_INHERITED(GLUE_TYPENAME(BenchmarkMT<bs, fn_ptr>), bs);
++    DEFINE_INHERITED(BenchmarkMT, bs);
+ };
+diff --git a/src_cpp/helpers/original_benchmark.h b/src_cpp/helpers/original_benchmark.h
+index 7922893c..3c6c7782 100644
+--- a/src_cpp/helpers/original_benchmark.h
++++ b/src_cpp/helpers/original_benchmark.h
+@@ -229,6 +229,6 @@ class OriginalBenchmark : public Benchmark {
+         ~OriginalBenchmark() {
+             free(BMark[0].name);
+         }
+-        DEFINE_INHERITED(GLUE_TYPENAME(OriginalBenchmark<bs, fn_ptr>), bs);
++        DEFINE_INHERITED(OriginalBenchmark, bs);
+ };
