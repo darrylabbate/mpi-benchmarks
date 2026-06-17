@@ -29,7 +29,7 @@ jobs:
       - name: Install OpenMPI
         run: |
           apt-get update
-          apt-get install -y libopenmpi-dev openmpi-bin make
+          apt-get install -y --no-install-recommends libopenmpi-dev openmpi-bin make
       - name: Apply harness patches EXCEPT the template-id fix
         run: |
           set -x
@@ -62,7 +62,7 @@ jobs:
       - name: Install OpenMPI
         run: |
           apt-get update
-          apt-get install -y libopenmpi-dev openmpi-bin make
+          apt-get install -y --no-install-recommends libopenmpi-dev openmpi-bin make
       - name: Apply all harness patches (including the template-id fix)
         run: |
           set -x
